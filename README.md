@@ -6,7 +6,9 @@ konuşmacının duygusunu tahmin eden bir sistem. Önceden eğitilmiş, kendi ke
 baseline'ı ile karşılaştırıyoruz. Deneyler İngilizce **RAVDESS** ve Almanca **EmoDB**
 üzerinde, konuşmacıdan bağımsız çapraz doğrulama ile yapıldı.
 
-Sonuçlar `results/summary.md` dosyasında, grafikler `report/figures/` klasöründe.
+Sonuçlar `results/summary.md` dosyasında, grafikler `report/figures/` klasöründe. Sunum için
+tüm sonuçları, kayıt kayıt tahminleri ve canlı demoyu bir arada gösteren yerel bir arayüz var
+(bkz. [Sunum arayüzü](#sunum-arayüzü)).
 
 ## Özet sonuçlar
 
@@ -41,13 +43,18 @@ src/
   experiments.py       deney tanımları (eğitim/doğrulama/test indeksleri)
   augment.py           gürültü ekleme, hız değişimi
   baseline_lstm.py     E1, E3, E4/E5, E6: log-Mel + BiLSTM
-  convert_wavlm.py     orijinal WavLM ağırlığını Hugging Face biçimine çevirir (internetsiz ortam için)
+  convert_wavlm.py     orijinal WavLM-Large ağırlığını indirir (--download) ve Hugging Face biçimine çevirir
   ssl_extract.py       WavLM katman özelliklerini çıkarır ve önbelleğe alır
   ssl_heads.py         E2 (dondurulmuş), E3, E4/E5, E6 ve katman analizi
   finetune_ssl.py      E2: üst katmanların kısmi fine-tune'u
   analyze_results.py   tablolar ve grafikler
   train_demo_model.py  demo modeli (RAVDESS + EmoDB, 6 sınıf)
-  app_gradio.py        mikrofon/dosya -> duygu demosu
+  emotion_recognizer.py demo modeliyle tek kayıt için tahmin (Gradio ve sunum arayüzü ortak)
+  app_gradio.py        mikrofon/dosya -> duygu demosu (Gradio)
+ui/
+  server.py            sunum arayüzünün yerel sunucusu (yalnız standart kütüphane)
+  aggregate.py         results/ altındaki kat sonuçlarını arayüz için toplar
+  static/              arayüzün HTML, CSS ve JavaScript dosyaları
 splits/splits.csv      konuşmacı katları ve rastgele katlar
 results/               her deney ve kat için JSON (metrikler, tahminler, eğitim geçmişi)
 report/figures/        rapor grafikleri
@@ -81,6 +88,13 @@ EmoDB 535 kayıt (10 konuşmacı, 7 duygu).
 bash run_all.sh                       # her şey (internet varsa MODEL=microsoft/wavlm-large)
 ```
 
+> **WavLM ağırlıkları hakkında not.** Raporlanan WavLM sonuçları ve `models/` altındaki demo modeli,
+> Microsoft'un yayımladığı orijinal `WavLM-Large.pt` dosyasının `convert_wavlm.py` ile dönüştürülmüş
+> hâliyle (`pretrained/wavlm-large-hf`) üretildi. Hugging Face'teki `microsoft/wavlm-large` farklı bir
+> kontrol noktası: 487 parametrenin hepsi farklı. Demo modeli onunla çalıştırıldığında doğrulama
+> kayıtlarında doğruluk yaklaşık %40'a düşüyor. Aynı sonuçları üretmek için
+> `python src/convert_wavlm.py --download` ve ardından `MODEL=pretrained/wavlm-large-hf` kullanın.
+
 veya adım adım (bkz. `run_all.sh`). wav2vec2 ile denemek için:
 
 ```bash
@@ -101,9 +115,29 @@ python src/ssl_heads.py --tag w2v2_base --exp ravdess8_spk
 ## Demo
 
 ```bash
-python src/train_demo_model.py
-python src/app_gradio.py --backbone microsoft/wavlm-large   # veya pretrained/wavlm-large-hf
+python src/convert_wavlm.py --download      # bir kez: orijinal WavLM-Large (~1,3 GB)
+python src/train_demo_model.py              # isteğe bağlı: models/ altında hazır model var
+python src/app_gradio.py                    # varsayılan gövde: pretrained/wavlm-large-hf
 ```
+
+## Sunum arayüzü
+
+Sonuçları ve canlı demoyu tek yerde gösteren yerel bir web arayüzü:
+
+```bash
+python ui/server.py                         # http://127.0.0.1:8765 tarayıcıda açılır
+```
+
+- **Sonuç sayfaları** (veri, modeller, dört araştırma sorusu, katman analizi) yalnız Python standart
+  kütüphanesiyle çalışır; tüm sayılar açılışta `results/` altındaki kat dosyalarından hesaplanır ve
+  `results/*.md` tablolarıyla birebir tutar. İnternet bağlantısı gerekmez.
+- **Kayıt gezgini** her kaydın kendi test katındaki tahminlerini gösterir. Karışıklık matrisinde bir
+  hücreye tıklamak o kayıtları açar. Ses dosyaları `data/raw/` altındaysa kayıtlar dinlenebilir.
+- **Canlı deneme** mikrofon, dosya ya da veri setinden bir kayıtla demo modelini çalıştırır.
+  `requirements.txt` kurulu olmalı ve `pretrained/wavlm-large-hf` hazırlanmış olmalı (yukarıdaki
+  `convert_wavlm.py --download`). Model arka planda yüklenir, bu sırada diğer sayfalar kullanılabilir.
+- Sunum sırasında <kbd>←</kbd> <kbd>→</kbd> tuşları bölümler arasında geçiş yapar.
+- Seçenekler: `--port 8080`, `--no-model` (yalnız sonuçlar), `--no-browser`.
 
 ## Kaynaklar
 

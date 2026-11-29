@@ -1,18 +1,23 @@
 """Microsoft'un orijinal WavLM-Large kontrol noktasını Hugging Face biçimine çevirir
 ve ağırlık eşlemesini katı biçimde doğrular.
 
-Bu adım yalnızca Hugging Face'e erişimin olmadığı ortamlar için gerekir. İnternet
-varsa doğrudan `--model microsoft/wavlm-large` kullanın (aynı ağırlıklar).
+Projedeki tüm WavLM sonuçları ve models/ altındaki demo modeli bu dönüştürülmüş modelden
+çıkarılan özelliklerle üretildi. Not: Hugging Face'teki `microsoft/wavlm-large` farklı bir
+kontrol noktasıdır (487 parametrenin hepsi farklı); demo modeli onunla doğru çalışmaz.
 
 Kullanım:
+    python src/convert_wavlm.py --download      # orijinali indirir (~1,3 GB) ve dönüştürür
     python src/convert_wavlm.py --ckpt pretrained/WavLM-Large.pt --out pretrained/wavlm-large-hf
 Ağırlık dosyası güvenli modda (weights_only=True) açılır: yalnız tensör ve basit tipler.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
+import urllib.request
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -20,6 +25,33 @@ import torch
 from transformers import Wav2Vec2FeatureExtractor, WavLMConfig, WavLMModel
 
 from common import ROOT
+
+# Microsoft'un README'sindeki Azure bağlantısının imzası artık geçersiz; aynı dosyanın S3PRL
+# projesindeki kopyası kullanılır ve SHA-256 ile doğrulanır.
+CKPT_URL = "https://huggingface.co/s3prl/converted_ckpts/resolve/main/wavlm_large.pt"
+CKPT_SHA256 = "6fb4b3c3e6aa567f0a997b30855859cb81528ee8078802af439f7b2da0bf100f"
+
+
+def download(dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".part")
+    print(f"İndiriliyor: {CKPT_URL}")
+    h = hashlib.sha256()
+    with urllib.request.urlopen(CKPT_URL) as r, open(tmp, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while chunk := r.read(1 << 20):
+            f.write(chunk)
+            h.update(chunk)
+            done += len(chunk)
+            if total:
+                print(f"\r  {done / 2**20:7.0f} / {total / 2**20:.0f} MB", end="", flush=True)
+    print()
+    if h.hexdigest() != CKPT_SHA256:
+        tmp.unlink()
+        sys.exit(f"SHA-256 tutmadı ({h.hexdigest()}); dosya silindi.")
+    tmp.rename(dst)
+
 
 
 def hf_config(c: dict) -> WavLMConfig:
@@ -82,7 +114,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=str(ROOT / "pretrained" / "WavLM-Large.pt"))
     ap.add_argument("--out", default=str(ROOT / "pretrained" / "wavlm-large-hf"))
+    ap.add_argument("--download", action="store_true", help="kontrol noktası yoksa indir")
     args = ap.parse_args()
+    if not Path(args.ckpt).exists():
+        if not args.download:
+            sys.exit(f"{args.ckpt} yok. İndirmek için --download ekleyin.")
+        download(Path(args.ckpt))
 
     ck = torch.load(args.ckpt, map_location="cpu", weights_only=True)
     cfg = hf_config(ck["cfg"])

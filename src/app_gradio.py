@@ -14,43 +14,9 @@ import os
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 import gradio as gr  # noqa: E402
-import librosa
-import numpy as np
-import torch
 
-from common import PRETRAINED, ROOT, SR, TR_NAMES
-from ssl_extract import forward_all, load_backbone
-from ssl_heads import WLSHead
-
-DEFAULT_HEAD = ROOT / "models" / "demo_wavlm_wls_common6.pt"
-
-
-class EmotionRecognizer:
-    def __init__(self, backbone: str, head_path):
-        ck = torch.load(head_path, map_location="cpu", weights_only=False)  # kendi ürettiğimiz dosya
-        self.classes = ck["classes"]
-        self.mu, self.sd = ck["mu"], ck["sd"]
-        self.head = WLSHead(self.mu.shape[1], self.mu.shape[2], len(self.classes))
-        self.head.load_state_dict(ck["state"])
-        self.head.eval()
-        self.backbone = load_backbone(backbone)
-
-    def __call__(self, y: np.ndarray, sr: int) -> dict:
-        y = y.astype(np.float32)
-        if y.ndim > 1:
-            y = y.mean(axis=1)
-        if np.abs(y).max() > 1.0:  # Gradio int16 döndürebilir
-            y = y / 32768.0
-        if sr != SR:
-            y = librosa.resample(y, orig_sr=sr, target_sr=SR)
-        yt, _ = librosa.effects.trim(y, top_db=30)
-        if len(yt) >= SR // 2:
-            y = yt
-        pooled, _ = forward_all(self.backbone, y, [])
-        z = (pooled[None] - self.mu) / self.sd
-        with torch.no_grad():
-            p = torch.softmax(self.head(torch.from_numpy(z.astype(np.float32))), -1)[0].numpy()
-        return {TR_NAMES[c]: float(v) for c, v in zip(self.classes, p)}
+from common import PRETRAINED  # noqa: E402
+from emotion_recognizer import DEFAULT_HEAD, EmotionRecognizer  # noqa: E402
 
 
 def main():
