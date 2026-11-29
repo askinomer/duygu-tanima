@@ -74,12 +74,16 @@ def main():
     ap.add_argument("--ravdess_dir", type=Path, default=DATA / "raw" / "ravdess")
     ap.add_argument("--emodb_dir", type=Path, default=DATA / "raw" / "emodb")
     ap.add_argument("--top_db", type=float, default=30.0)
+    ap.add_argument("--force", action="store_true", help="eksik veride de metadata.csv'yi yeniden yaz")
     args = ap.parse_args()
 
     rows = collect_ravdess(args.ravdess_dir) + collect_emodb(args.emodb_dir)
     n_r = sum(r["corpus"] == "ravdess" for r in rows)
     n_e = sum(r["corpus"] == "emodb" for r in rows)
     print(f"Bulunan: RAVDESS={n_r} (beklenen 1440), EmoDB={n_e} (beklenen 535)")
+    if (n_r, n_e) != (1440, 535) and (DATA / "metadata.csv").exists() and not args.force:
+        raise SystemExit("Ham veri eksik görünüyor; mevcut data/metadata.csv EZİLMEDİ. "
+                         "Bilerek yeniden yazmak için --force.")
 
     out_rows, srs = [], Counter()
     for i, r in enumerate(rows):

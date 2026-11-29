@@ -18,7 +18,9 @@ export function render(el, ctx) {
   const drawStatus = () => {
     const m = ctx.status.model;
     const text = {
-      ready: [h("b", null, "Model hazır. "), `Demo modeli doğrulama oyuncularında (eğitimde yoktu) RAVDESS %${pct(dm?.val?.ravdess?.uar)}, EmoDB %${pct(dm?.val?.emodb?.uar)} UAR aldı.`],
+      ready: ctx.status.model.info?.kind === "v2"
+        ? [h("b", null, "v2 modeli hazır. "), `Model seçim (doğrulama) kümesinde korpus UAR: ${Object.entries(ctx.status.model.info.val_per_corpus_uar || {}).map(([k, v]) => `${k} %${pct(v)}`).join(", ")}. Test sonuçları için koşu klasöründeki eval/test/report.md.`]
+        : [h("b", null, "Model hazır. "), `Eski demo modeli doğrulama oyuncularında (eğitimde yoktu) RAVDESS %${pct(dm?.val?.ravdess?.uar)}, EmoDB %${pct(dm?.val?.emodb?.uar)} UAR aldı (bu oyuncular model seçiminde kullanıldı; ayrı test kümesi yok).`],
       loading: [h("b", null, "Model yükleniyor. "), "WavLM-Large belleğe alınıyor; bu sırada kayıt yapabilirsiniz."],
       waiting: [h("b", null, "Model yükleniyor. "), "WavLM-Large belleğe alınıyor; bu sırada kayıt yapabilirsiniz."],
       setup: [h("b", null, "Orijinal WavLM-Large ağırlıkları gerekiyor. "), "Demo modeli bu ağırlıklarla eğitildi. Proje klasöründe bir kez ",
@@ -210,7 +212,7 @@ export function render(el, ctx) {
     histEl.replaceChildren(h("h2", null, "Bu oturumdaki denemeler"),
       h("div", { class: "table-wrap" }, h("table", { class: "data" },
         h("thead", null, h("tr", null, h("th", null, "#"), h("th", null, "Kaynak"), h("th", null, "Kayıt"), h("th", { class: "num" }, "Süre"),
-          h("th", null, "Tahmin"), h("th", { class: "num" }, "Olasılık"), h("th", null, "Gerçek"), h("th", null, ""), h("th", null, ""))),
+          h("th", null, "Tahmin"), h("th", { class: "num" }, "Skor"), h("th", null, "Gerçek"), h("th", null, ""), h("th", null, ""))),
         h("tbody", null, history.map(({ a, res }, i) => {
           const ok = a.trueClass ? res.topClass === a.trueClass : null;
           return h("tr", null, h("td", { class: "muted" }, String(history.length - i)), h("td", null, a.source),
@@ -240,9 +242,9 @@ export function render(el, ctx) {
     h("h2", null, "Nasıl çalışıyor?"),
     h("ol", { class: "plain" },
       h("li", null, "Tarayıcı sesi çözüp tek kanallı WAV olarak yerel sunucuya gönderiyor."),
-      h("li", null, "Sunucu sesi 16 kHz'e çeviriyor ve baştaki ve sondaki sessizliği (30 dB eşik) kırpıyor."),
+      h("li", null, "Sunucu sesi 16 kHz'e çeviriyor, konuşma algılama (Silero VAD) ile konuşma yoksa sınıflandırma yapmadan durumu bildiriyor, varsa baş ve son sessizliği kırpıyor. Uzun kayıtlar 8 sn'lik parçalarla değerlendiriliyor."),
       h("li", null, "WavLM-Large'ın 25 katman çıktısının zaman ortalaması ve standart sapması alınıyor (25 × 2048)."),
-      h("li", null, "Eğitimde öğrenilen katman ağırlıklarıyla toplanıyor, küçük bir sinir ağı altı duygunun olasılığını veriyor.")),
+      h("li", null, "Eğitimde öğrenilen katman ağırlıklarıyla toplanıyor, küçük bir sinir ağı altı duygu için skor veriyor (kalibrasyon yoksa bu skorlar olasılık değildir).")),
     h("p", { class: "note" }, `Demo modeli ${dm ? dm.n_train.toLocaleString("tr-TR") : "–"} eğitim örneğiyle (RAVDESS'in artırılmış kopyaları dahil) ${dm ? dm.epochs : "–"} epoch eğitildi.`));
 
   drawStatus();

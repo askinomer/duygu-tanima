@@ -1,0 +1,17 @@
+# Duman testi: tam fine-tune forward/backward/checkpoint/resume kontrolü (birkaç adım).
+extends: smoke.yaml
+name: smoke_full
+backbone: {frozen: false, trainable_scope: all, layerdrop: 0.0, mask_time_prob: 0.05}
+features: {mode: on_the_fly_waveform, pooled_cache_for_training: false, train_augment_copies: 0}
+audio: {max_window_seconds: 4.0}
+training:
+  mode: full_finetune
+  max_epochs: 1
+  patience: 1
+  effective_batch_size: 4
+  microbatch_size: 2
+  gradient_checkpointing: true
+  backbone_learning_rate: 0.00001
+  head_learning_rate: 0.0001
+  epoch_size: 24
+  checkpoint_every_steps: 4

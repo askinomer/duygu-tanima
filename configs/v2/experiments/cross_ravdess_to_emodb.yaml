@@ -1,0 +1,7 @@
+# Çapraz korpus (ortak 6 sınıf): RAVDESS'te eğit, model seçimi RAVDESS doğrulama katında (val_fold),
+# EmoDB eski 535 gold alt kümesinin TÜM konuşmacıları test. 6 RAVDESS katının her biri bir kez val olur.
+extends: ../open_baseline.yaml
+name: cross_ravdess_to_emodb
+split: {scheme: cross, source: [ravdess], target: [emodb], subset: gold535, subset_corpora: [emodb], val_fold: 0}
+features: {train_augment_copies: 0}
+augment: {enabled: false}

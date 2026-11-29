@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesten duygu tahmini</title>
+  <meta name="description" content="İngilizce ve Almanca konuşmanın sesinden algılanan duyguyu tahmin eden yerel deneme ekranı.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffffff'/%3E%3Cpath d='M4 16h3l2-6 3 14 3-18 3 16 2-8 2 4h6' fill='none' stroke='%232a78d6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/try.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Sesten duygu tahmini</h1>
+      <a class="link" href="/presentation">Proje sonuçları</a>
+    </header>
+
+    <section class="card" aria-label="Ses">
+      <div class="actions">
+        <button type="button" class="btn" id="upload-btn">Ses yükle</button>
+        <button type="button" class="btn" id="rec-btn">Mikrofonla kaydet</button>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" hidden>
+      </div>
+      <div class="audio" id="audio" hidden>
+        <audio id="player" controls preload="metadata"></audio>
+        <div class="meta"><span id="name"></span><span id="dur"></span></div>
+      </div>
+      <div class="rec" id="rec" hidden>
+        <span class="rec-dot"></span><span id="rec-time">0,0 sn</span>
+        <span class="level"><span id="level"></span></span>
+      </div>
+      <p class="msg err" id="input-err" role="alert" hidden></p>
+      <button type="button" class="btn primary" id="analyze-btn" disabled>Analiz et</button>
+      <p class="state" id="state" aria-live="polite"></p>
+    </section>
+
+    <section class="card result" id="result" aria-live="polite" hidden>
+      <div class="label" id="label"></div>
+      <div class="sub" id="sub"></div>
+      <details id="details" hidden>
+        <summary>Diğer tahminler</summary>
+        <div id="bars"></div>
+        <p class="fine" id="score-note"></p>
+      </details>
+    </section>
+
+    <footer>
+      <p id="scope">Model İngilizce ve Almanca konuşma için eğitildi; kelimelerin anlamını değil, sesin tonundan
+        algılanan duyguyu tahmin eder ve kişinin gerçekte ne hissettiğini ölçmez.</p>
+      <p id="policy">Ses yalnız bu bilgisayardaki yerel sunucuda işlenir ve diske kaydedilmez.</p>
+      <p class="model" id="model"><span class="dot"></span><span id="model-text">Model durumu alınıyor…</span></p>
+    </footer>
+  </main>
+  <script type="module" src="/js/try.js"></script>
+</body>
+</html>

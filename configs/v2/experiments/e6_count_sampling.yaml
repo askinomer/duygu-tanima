@@ -1,0 +1,4 @@
+# E6: kaynak dengeli örnekleme yerine örnek sayısıyla örnekleme.
+extends: ../open_baseline.yaml
+name: e6_count_sampling
+training: {sampling: count}

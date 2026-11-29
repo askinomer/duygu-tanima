@@ -37,7 +37,8 @@ class EmotionRecognizer:
             y = y / 32768.0
         if sr != SR:
             y = librosa.resample(y, orig_sr=sr, target_sr=SR)
-        yt, (a, b) = librosa.effects.trim(y, top_db=30)
+        # eğitimdeki (prepare_data.py) ile aynı çerçeve ayarları
+        yt, (a, b) = librosa.effects.trim(y, top_db=30, frame_length=1024, hop_length=256)
         if len(yt) >= SR // 2:
             return y, yt, (int(a), int(b))
         return y, y, (0, len(y))

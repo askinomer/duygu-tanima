@@ -1,0 +1,4 @@
+# E7: kısmi fine-tune alternatifi (üst 4 katman); top:2 ile doğrulamada karşılaştırılır.
+extends: ../open_baseline_partial.yaml
+name: e7_partial_top4
+backbone: {trainable_scope: "top:4"}

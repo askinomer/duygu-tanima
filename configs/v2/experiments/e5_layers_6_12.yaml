@@ -1,0 +1,4 @@
+# E5: 25 katman WLS yerine doğrulamada seçilecek katman aralığı (başlangıç adayı 6-12; eski probe en iyi 9).
+extends: ../open_baseline.yaml
+name: e5_layers_6_12
+features: {layers: "6-12"}

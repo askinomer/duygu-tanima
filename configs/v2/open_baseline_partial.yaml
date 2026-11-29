@@ -1,0 +1,15 @@
+extends: open_baseline.yaml
+name: open_baseline_partial
+backbone: {frozen: false, trainable_scope: "top:2", layerdrop: 0.0, mask_time_prob: 0.05}
+features: {mode: on_the_fly_waveform, pooled_cache_for_training: false, train_augment_copies: 0}
+training:
+  mode: partial
+  effective_batch_size: 32
+  microbatch_size: auto
+  precision: auto
+  gradient_checkpointing: true
+  backbone_learning_rate: 0.00005
+  head_learning_rate: 0.001
+  max_epochs: 30
+  patience: 5
+  warmup_ratio: 0.05

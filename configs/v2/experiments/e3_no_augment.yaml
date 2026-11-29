@@ -1,0 +1,5 @@
+# E3 ablasyonu: aynı veri/bölme/mimari, artırma YOK (dayanıklılık katkısını ölçmek için).
+extends: ../open_baseline.yaml
+name: e3_no_augment
+features: {train_augment_copies: 0}
+augment: {enabled: false}

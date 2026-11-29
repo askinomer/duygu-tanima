@@ -1,0 +1,12 @@
+# Ana eğitim hedefi (varsayılan profil): açık kaynaklar + MSP-Podcast'in etiketli eğitim bölümü.
+# MSP erişimi yoksa `prepare` profili EKSİK olarak raporlar; natural_en_de sonucu varmış gibi yazılmaz.
+extends: base.yaml
+profile: natural_en_de
+datasets:
+  crema_d: {enabled: true}
+  ravdess_speech: {enabled: true}
+  emodb: {enabled: true, version: "2.0.0", modality: speech}
+  msp_podcast: {enabled: true, required: true, version: "2.0"}
+training:
+  sampling: source_balanced
+  source_temperature: 0.5

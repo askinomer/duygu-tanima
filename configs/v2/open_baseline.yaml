@@ -1,0 +1,25 @@
+# Açık veri tam eğitimi: CREMA-D + RAVDESS (konuşma) + EmoDB 2.0. Dondurulmuş WavLM + WLS başlığı.
+extends: base.yaml
+profile: open_baseline
+datasets:
+  crema_d: {enabled: true}
+  ravdess_speech: {enabled: true}
+  emodb: {enabled: true, version: "2.0.0", modality: speech}
+backbone: {frozen: true, trainable_scope: none}
+features:
+  mode: pooled_cache
+  pooled_cache_for_training: true
+  storage_dtype: float16
+  train_augment_copies: 2
+augment: {enabled: true}
+training:
+  limit: null
+  mode: frozen
+  seeds: [42, 123, 2026]
+  effective_batch_size: 64
+  microbatch_size: 64
+  head_learning_rate: 0.001
+  weight_decay: 0.01
+  max_epochs: 300
+  patience: 30
+  selection_metric: validation_macro_uar_by_corpus

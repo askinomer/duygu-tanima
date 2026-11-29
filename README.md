@@ -10,13 +10,18 @@ Sonuçlar `results/summary.md` dosyasında, grafikler `report/figures/` klasör�
 tüm sonuçları, kayıt kayıt tahminleri ve canlı demoyu bir arada gösteren yerel bir arayüz var
 (bkz. [Sunum arayüzü](#sunum-arayüzü)).
 
+**v2 hattı (yeni):** daha fazla veriyle (CREMA-D, EmoDB 2.0, erişim gelince MSP-Podcast), ortak ses
+işleme + konuşma algılama, dondurulmuş / kısmi / tam fine-tune, kalibrasyon ve sade bir deneme ekranı.
+Kod `ser/` altında; ayrıntılar [v2 hattı](#v2-hattı) bölümünde, güncel durum `TRAINING_STATUS.md`.
+Eski sonuçlar (`results/`) değiştirilmedi.
+
 ## Özet sonuçlar
 
 RAVDESS, 8 sınıf, konuşmacıdan bağımsız 6 kat (UAR %, ortalama ± std; şans %12,5):
 
 | Model | Temiz | 10 dB gürültü | 0 dB gürültü |
 | --- | --- | --- | --- |
-| Baseline (log-Mel + CNN-BiLSTM) | 43,5 ± 4,8 | 17,3 ± 3,5 | 13,7 ± 1,0 |
+| Baseline (log-Mel + CNN-BiLSTM, SpecAugment'li) | 43,5 ± 4,8 | 17,3 ± 3,5 | 13,7 ± 1,0 |
 | Baseline + veri artırma | 53,0 ± 8,2 | 47,9 ± 8,0 | 36,1 ± 6,3 |
 | WavLM-Large dondurulmuş + ağırlıklı katman toplamı | 79,2 ± 6,2 | 61,9 ± 5,2 | 27,9 ± 3,9 |
 | WavLM-Large dondurulmuş + veri artırma | 79,7 ± 6,6 | 74,5 ± 8,0 | 42,6 ± 15,5 |
@@ -85,13 +90,13 @@ EmoDB 535 kayıt (10 konuşmacı, 7 duygu).
 ## Çalıştırma
 
 ```bash
-bash run_all.sh                       # her şey (internet varsa MODEL=microsoft/wavlm-large)
+bash run_all.sh                       # eski hat (varsayılan gövde: pretrained/wavlm-large-hf)
 ```
 
 > **WavLM ağırlıkları hakkında not.** Raporlanan WavLM sonuçları ve `models/` altındaki demo modeli,
 > Microsoft'un yayımladığı orijinal `WavLM-Large.pt` dosyasının `convert_wavlm.py` ile dönüştürülmüş
 > hâliyle (`pretrained/wavlm-large-hf`) üretildi. Hugging Face'teki `microsoft/wavlm-large` farklı bir
-> kontrol noktası: 487 parametrenin hepsi farklı. Demo modeli onunla çalıştırıldığında doğrulama
+> kontrol noktası: 487 ağırlığın hepsi farklı. Demo modeli onunla çalıştırıldığında doğrulama
 > kayıtlarında doğruluk yaklaşık %40'a düşüyor. Aynı sonuçları üretmek için
 > `python src/convert_wavlm.py --download` ve ardından `MODEL=pretrained/wavlm-large-hf` kullanın.
 
@@ -126,7 +131,11 @@ Sonuçları ve canlı demoyu tek yerde gösteren yerel bir web arayüzü:
 
 ```bash
 python ui/server.py                         # http://127.0.0.1:8765 tarayıcıda açılır
+python -m ser.serve --run runs/v2/<profil>/<ad>/seed42   # yeni v2 modeliyle
 ```
+
+Ana sayfa sade bir **deneme ekranıdır** (ses yükle / mikrofonla kaydet / Analiz et). Konuşma yoksa
+"Konuşma algılanamadı", model emin değilse "Belirsiz" der. Kapsamlı sunum `/presentation` adresinde.
 
 - **Sonuç sayfaları** (veri, modeller, dört araştırma sorusu, katman analizi) yalnız Python standart
   kütüphanesiyle çalışır; tüm sayılar açılışta `results/` altındaki kat dosyalarından hesaplanır ve
@@ -137,7 +146,43 @@ python ui/server.py                         # http://127.0.0.1:8765 tarayıcıda
   `requirements.txt` kurulu olmalı ve `pretrained/wavlm-large-hf` hazırlanmış olmalı (yukarıdaki
   `convert_wavlm.py --download`). Model arka planda yüklenir, bu sırada diğer sayfalar kullanılabilir.
 - Sunum sırasında <kbd>←</kbd> <kbd>→</kbd> tuşları bölümler arasında geçiş yapar.
-- Seçenekler: `--port 8080`, `--no-model` (yalnız sonuçlar), `--no-browser`.
+- Seçenekler: `--port 8080`, `--no-model` (yalnız sonuçlar), `--no-browser`, `--run <koşu>`. Sunucu yalnız 127.0.0.1'de çalışır.
+
+## v2 hattı
+
+Tam eğitim GPU'lu bir bilgisayar içindir (bu depoda yalnız duman testleri koşuldu). Protokol ve
+kararlar: [`docs/v2/PROTOCOL.md`](docs/v2/PROTOCOL.md). Durum: [`TRAINING_STATUS.md`](TRAINING_STATUS.md).
+
+```bash
+bash scripts/setup_env.sh                     # .venv + requirements-v2.txt + ortam kilidi
+python src/convert_wavlm.py --download        # orijinal WavLM-Large (SHA-256 doğrulamalı)
+python -m ser.doctor --config configs/v2/natural_en_de.yaml --gpu-test
+python -m ser.data download --config configs/v2/open_baseline.yaml
+python -m ser.data prepare  --config configs/v2/open_baseline.yaml
+python -m ser.data audit    --config configs/v2/open_baseline.yaml
+python -m ser.train --config configs/v2/smoke.yaml               # önce duman testi (ayrı profil)
+python -m ser.features --config configs/v2/open_baseline.yaml
+python -m ser.train --config configs/v2/open_baseline.yaml       # dondurulmuş, 3 tohum
+python -m ser.train --config configs/v2/open_baseline_partial.yaml
+python -m ser.train --config configs/v2/open_baseline_full.yaml  # tam uçtan uca fine-tune
+python -m ser.calibrate --run runs/v2/open_baseline/<ad>/seed42
+python -m ser.evaluate  --run runs/v2/open_baseline/<ad>/seed42 --split test --negatives synthetic
+python -m ser.serve --run runs/v2/open_baseline/<ad>/seed42      # http://127.0.0.1:8765/
+```
+
+Hepsi sırayla: `bash scripts/train_all.sh` (Windows: `scripts\train_all.ps1`). Testler: `python -m pytest`.
+Yollar `SER_DATA_ROOT`, `SER_CACHE_ROOT`, `SER_RUNS_ROOT`, `SER_BACKBONE_PATH` ile değiştirilebilir.
+
+```text
+ser/
+  config.py audio.py vad.py labels.py     config, ortak ses işlemcisi, VAD, etiket politikası
+  data/ (adapters/, prepare, splits, audit)  kaynaklar -> manifest -> bölme -> denetim
+  features.py models.py datasets.py        önbellek, WavLM + WLS başlığı, pencereler/örnekleyici
+  train.py calibrate.py evaluate.py        eğitim (sürdürülebilir), sıcaklık ölçekleme, test raporu
+  inference.py serve.py report.py doctor.py
+configs/v2/                                smoke, open_baseline(+_partial/_full), natural_en_de_*, experiments/
+data_sources.yaml                          kaynak, lisans ve erişim envanteri
+```
 
 ## Kaynaklar
 

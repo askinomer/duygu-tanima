@@ -1,0 +1,6 @@
+# Çapraz korpus: EmoDB (gold535) eğitim, EmoDB doğrulama katı (5 kat), RAVDESS tüm konuşmacılar test.
+extends: ../open_baseline.yaml
+name: cross_emodb_to_ravdess
+split: {scheme: cross, source: [emodb], target: [ravdess], subset: gold535, subset_corpora: [emodb], val_fold: 0}
+features: {train_augment_copies: 0}
+augment: {enabled: false}

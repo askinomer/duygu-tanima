@@ -1,0 +1,8 @@
+# Benchmark A: eski çalışmayla aynı protokol. RAVDESS 8 sınıf, 6 konuşmacı katı (test k, doğrulama k+1).
+# Yeni ön işleme (v2) kullanıldığından eski %79,2 ile birebir aynı olması beklenmez; fark raporlanır.
+# Çalıştırma: bash scripts/run_benchmarks.sh (her kat için --set split.fold=k)
+extends: ../open_baseline.yaml
+name: legacy_ravdess8
+split: {scheme: kfold, corpora: [ravdess], label_space: ravdess8, fold: 0}
+features: {train_augment_copies: 0}
+augment: {enabled: false}

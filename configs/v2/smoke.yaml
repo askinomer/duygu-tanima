@@ -1,0 +1,16 @@
+# Duman testi: ~200 kayıt, ayrı manifest ve ayrı çıktı klasörü. NİHAİ SONUÇ DEĞİLDİR.
+extends: open_baseline.yaml
+profile: smoke
+name: smoke
+datasets:
+  crema_d: {enabled: true, limit: 80}
+  ravdess_speech: {enabled: true, limit: 70}
+  emodb: {enabled: true, version: "2.0.0", limit: 50}
+backbone: {require_accelerator: false}
+features: {train_augment_copies: 1}
+training:
+  seeds: [42]
+  max_epochs: 15
+  patience: 5
+  effective_batch_size: 16
+  microbatch_size: 16

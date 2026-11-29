@@ -5,3 +5,11 @@ data/features/
 __pycache__/
 *.pyc
 .DS_Store
+# v2 hattı: veri, önbellek, koşular, yerel raporlar ve sanal ortam
+data_external/
+cache/
+runs/
+data/manifests/
+reports/v2/
+.venv/
+*.tmp

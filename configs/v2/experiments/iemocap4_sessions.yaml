@@ -1,0 +1,11 @@
+# Ayrı benchmark: IEMOCAP 4 sınıf, oturum bazlı 5 kat (erişim anlaşması gerekir). Ana 6 sınıflı
+# modelle karıştırılmaz; exc->happy birleşimi iemocap4-v1 politikasında açıkça kayıtlı.
+extends: ../base.yaml
+profile: research_extra
+name: iemocap4_sessions
+datasets:
+  iemocap: {enabled: true, required: true}
+split: {scheme: kfold, corpora: [iemocap], label_space: iemocap4, fold: "1"}
+backbone: {frozen: true, trainable_scope: none}
+features: {mode: pooled_cache, pooled_cache_for_training: true, train_augment_copies: 0}
+training: {mode: frozen, seeds: [42, 123, 2026], max_epochs: 200, patience: 20, microbatch_size: 64}

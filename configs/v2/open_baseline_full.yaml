@@ -1,0 +1,8 @@
+extends: open_baseline_partial.yaml
+name: open_baseline_full
+backbone: {trainable_scope: all}
+training:
+  mode: full_finetune
+  backbone_learning_rate: 0.00001
+  head_learning_rate: 0.0001
+  layerwise_lr_decay: 0.9

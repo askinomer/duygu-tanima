@@ -70,7 +70,9 @@ def hf_config(c: dict) -> WavLMConfig:
         do_stable_layer_norm=c["layer_norm_first"], num_buckets=c["num_buckets"],
         max_bucket_distance=c["max_distance"],
         hidden_dropout=0.0, attention_dropout=0.0, activation_dropout=0.0, feat_proj_dropout=0.0,
-        layerdrop=0.0, mask_time_prob=0.0, apply_spec_augment=False,
+        # mask_time_prob > 0 yalnız orijinal mask_emb vektörünün (masked_spec_embed) saklanması için;
+        # apply_spec_augment=False olduğundan maskeleme kapalıdır (fine-tune config'i açabilir).
+        layerdrop=0.0, mask_time_prob=0.05, apply_spec_augment=False,
     )
 
 
@@ -160,6 +162,18 @@ def main():
           f"katman-12 ortalaması ile rastgele model arası kosinüs={cos:.3f}")
 
     model.save_pretrained(args.out)
+    # dönüşüm kaydı: kaynak özet, eşleme sayısı, sayısal kontrol (v2 hattı model kartına yazar)
+    import json
+    hs_src = hashlib.sha256()
+    with open(args.ckpt, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            hs_src.update(b)
+    (Path(args.out) / "conversion.json").write_text(json.dumps({
+        "source_file": Path(args.ckpt).name, "source_sha256": hs_src.hexdigest(),
+        "source_sha256_expected": CKPT_SHA256, "source_matches_expected": hs_src.hexdigest() == CKPT_SHA256,
+        "mapped": len(new), "target": len(target), "skipped": skipped, "missing": missing,
+        "cosine_vs_random_layer12": round(cos, 4), "transformers": __import__("transformers").__version__,
+    }, indent=2))
     Wav2Vec2FeatureExtractor(feature_size=1, sampling_rate=16000, padding_value=0.0,
                              do_normalize=True, return_attention_mask=True).save_pretrained(args.out)
     print("Kaydedildi:", args.out)

@@ -30,6 +30,7 @@ export async function predict(body) {
   const r = await fetch("/api/predict", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: blob });
   const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  if (j.status !== "ok" && j.status !== "uncertain") throw new Error(j.message || "Kayıt analiz edilemedi.");
   const top = j.probs.indexOf(Math.max(...j.probs));
   return { ...j, top, topClass: j.classes[top] };
 }
@@ -45,11 +46,13 @@ export function resultView(D, res, { trueClass = null, compact = false } = {}) {
     h("div", { class: "result-top" },
       h("div", { class: "emo", style: compact ? { fontSize: "24px" } : null }, labels[res.top],
         ok == null ? null : h("span", { class: `verdict ${ok ? "ok" : "no"}` }, ok ? "doğru" : `gerçek: ${D.tr(trueClass)}`)),
-      h("div", { class: "conf" }, `%${fmt(100 * res.probs[res.top], 0)} olasılık`)),
+      h("div", { class: "conf" }, res.status === "uncertain" ? "belirsiz · " : "",
+        res.score_kind === "calibrated_probability" ? `%${fmt(100 * res.probs[res.top], 0)} olasılık (kalibre)` : `model skoru ${fmt(100 * res.probs[res.top], 0)}`)),
     probBars(labels, res.probs, { trueIdx: ti >= 0 ? ti : null }),
     compact ? null : h("div", { class: "result-meta" },
-      `Ses ${fmt(res.duration, 1)} sn; sessizlik kırpıldıktan sonra ${fmt(res.used, 1)} sn modele verildi. `,
-      `İşlem süresi ${fmt(res.elapsed, 2)} sn (CPU).`, res.clipped ? " Kayıt uzun olduğu için ilk 30 sn kullanıldı." : ""));
+      `Ses ${fmt(res.duration, 1)} sn; konuşma algılama (VAD) ile baş ve son kırpıldıktan sonra ${fmt(res.used, 1)} sn modele verildi`,
+      res.windows && res.windows.length > 1 ? ` (${res.windows.length} parça hâlinde). ` : ". ",
+      `İşlem süresi ${fmt(res.elapsed, 2)} sn.`, res.score_kind === "calibrated_probability" ? "" : " Skorlar kalibre edilmemiştir."));
 }
 
 export function statusNote(ctx) {

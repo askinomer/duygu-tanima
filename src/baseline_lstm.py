@@ -71,6 +71,8 @@ class BiLSTM(nn.Module):
 
 
 def spec_augment(x: torch.Tensor, rng: np.random.Generator) -> torch.Tensor:
+    # NOT: SpecAugment --augment kapalıyken de eğitimde uygulanır. Bu yüzden tablolardaki "Baseline"
+    # satırı "SpecAugment'li baseline", "+ veri artırma" satırı "SpecAugment + dalga artırma" demektir.
     x = x.clone()
     T, F = x.shape
     for _ in range(2):

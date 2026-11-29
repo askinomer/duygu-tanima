@@ -1,0 +1,137 @@
+# Veri kaynakları envanteri (v2). İmzalı belgeler, şifreler ve özel indirme token'ları buraya
+# YAZILMAZ ve Git'e konmaz. Gerçek yerel durum için: python -m ser.data status --config <profil>
+#
+# access_status: available | awaiting_access | not_selected
+#   (bildirilen durum; `status` komutu yerel dosyalara bakarak etkin durumu ayrıca hesaplar)
+# Sayılar resmi kaynakların açıkladığı kapsamdır; indirilen sürümün gerçek sayıları
+# reports/v2/<profil>/audit.md içinde üretilir.
+
+sources:
+  ravdess_speech:
+    official_url: https://zenodo.org/records/1188976
+    url: https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1
+    md5: bc696df654c87fed845eb13823edef8a
+    version: "1.0.0-zenodo1188976"
+    license: CC BY-NC-SA 4.0
+    license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+    access_status: available
+    language: en
+    declared: {recordings: 1440, speakers: 24, classes: 8, common6_recordings: 1056}
+    local_path: null            # varsayılan <data_root>/ravdess
+    fallback_paths: [./data/raw/ravdess]
+    reason: Eski karşılaştırmayı korur (benchmark A); oyunculu, 8 sınıf.
+
+  crema_d:
+    official_url: https://github.com/CheyneyComputerScience/CREMA-D
+    version: git-main (indirmede commit kaydedilir)
+    license: ODbL 1.0 (veri tabanı), DbCL 1.0 (içerik)
+    license_url: https://opendatacommons.org/licenses/odbl/1-0/
+    access_status: available
+    access_note: Git LFS gerekir; resmi README'deki kullanım kayıt formunu kullanıcı doldurur.
+    language: en
+    declared: {recordings: 7442, speakers: 91, classes: 6}
+    label_source: intended     # intended (dosya adı) | perceived_voice (summaryTable VoiceVote)
+    reason: Altı hedef duyguyla güçlü uyum, 91 oyuncu; hemen erişilebilir İngilizce genişleme.
+
+  emodb:
+    official_url: https://audeering.github.io/datasets/datasets/emodb.html
+    paper: https://www.isca-archive.org/interspeech_2025/burkhardt25_interspeech.html
+    version: "2.0.0"
+    license: CC0-1.0
+    access_status: available
+    language: de
+    declared: {speech_wavs: 816, gold_subset: 535, ambiguous: 281, speakers: 10}
+    note: "laryngo/ (laringograf) dosyaları duygu modeline ses girişi olarak EKLENMEZ."
+    reason: Almanca ana kaynak; confidence/naturalness alanları korunur.
+
+  msp_podcast:
+    official_url: https://www.lab-msp.com/MSP/MSP-Podcast.html
+    paper: https://arxiv.org/abs/2509.09791
+    version: "2.0"
+    license: Akademik lisans, kurumsal imzalı anlaşma
+    access_status: awaiting_access
+    access_note: >-
+      Kurumsal imzalı akademik anlaşma gerekiyor (kullanıcı/kurum imzalar). Onaylı arşiv
+      <data_root>/msp_podcast altına açılınca importer çalışır (Audios/, Labels/).
+    language: en
+    declared: {turns: 264705, hours: 409}
+    reason: Ana doğal İngilizce eğitim kaynağı (natural_en_de profili).
+
+  iemocap:
+    official_url: https://sail.usc.edu/iemocap/iemocap_info.htm
+    application_url: https://sail.usc.edu/iemocap/iemocap_release.htm
+    license: IEMOCAP araştırma erişim anlaşması
+    access_status: awaiting_access
+    access_note: Araştırma erişim anlaşması gerekir; rastgele ayna kullanılmaz.
+    language: en
+    declared: {actors: 10, sessions: 5}
+    reason: Ayrı, oturum tabanlı 4 sınıflı benchmark (exc->happy açıkça; fru->angry yok).
+
+  msp_improv:
+    official_url: https://www.lab-msp.com/MSP/MSP-Improv.html
+    license: Akademik anlaşma
+    access_status: awaiting_access
+    access_note: Akademik anlaşma gerekir. Importer, arşiv yapısı yerelde doğrulandıktan sonra yazılacak.
+    language: en
+    declared: {turns: 8438, actors: 12, sessions: 6, classes: 4}
+    reason: Oturum bazlı ayrı benchmark; korku/tiksinme sağlamaz.
+
+  esd_en:
+    official_url: https://github.com/HLTSingapore/Emotional-Speech-Data
+    project: https://hltsingapore.github.io/ESD/
+    license: Araştırma lisans formu (repo MIT etiketi seslerin lisansı değildir)
+    access_status: awaiting_access
+    access_note: Lisans formu kullanıcı tarafından doldurulup gönderilir.
+    language: en
+    declared: {english_recordings: 17500, english_speakers: 10, classes: 5}
+    reason: Kontrollü katkı deneyi (research_extra); yalnız 4 uyumlu sınıf, surprise dışlanır.
+
+  mead:
+    official_url: https://github.com/uniBruce/Mead
+    license: "Terms of Use_ Mead.pdf (repo kod lisansı veri lisansı değildir)"
+    access_status: not_selected
+    access_note: Koşullar incelenip yalnız ses indirilecek; yedi kamera açısı tek ses örneği sayılır.
+    language: en
+    declared: {actors: 60, emotions: 8, intensities: 3}
+    reason: İsteğe bağlı oyunculu genişleme; importer yerel arşivle doğrulandıktan sonra.
+
+  cmu_mosei:
+    official_url: https://multicomp.cs.cmu.edu/resources/cmu-mosei-dataset/
+    sdk: https://github.com/CMU-MultiComp-Lab/CMU-MultimodalSDK
+    access_status: not_selected
+    language: en
+    declared: {videos: 23500, speakers: 1000}
+    reason: Çoklu etiket/yoğunluk; ayrı yardımcı görev gerektirir, ana eğitime argmax ile eklenmez.
+
+  expresso:
+    official_url: https://github.com/facebookresearch/textlesslib/blob/main/examples/expresso/dataset/README.md
+    license: CC BY-NC 4.0
+    access_status: not_selected
+    language: en
+    declared: {speakers: 4, hours_approx: 40, archive_gb: 36}
+    reason: Stil çeşitliliği; yalnız açık eşleşen stiller, kontrollü katkı deneyiyle.
+
+  sewa:
+    official_url: https://ibug.doc.ic.ac.uk/resources/sewa-database/
+    access_status: not_selected
+    language: de
+    reason: Boyutsal (valence/arousal) ayrı regresyon görevi (dimensional_de).
+
+  vam:
+    official_url: https://sail.usc.edu/VAM/
+    access_status: not_selected
+    language: de
+    reason: Boyutsal; altı sınıfa eşikle çevrilmez.
+
+  fau_aibo:
+    official_url: https://www5.cs.fau.de/en/our-team/steidl-stefan/fau-aibo-emotion-corpus/
+    access_status: not_selected
+    language: de
+    reason: Çocuk sesi, farklı ontoloji; yetişkin altı duygu benchmark'ıyla bir tutulmaz.
+
+  thorsten_emotional:
+    official_url: https://www.openslr.org/110/
+    license: CC0
+    access_status: not_selected
+    language: de
+    reason: Tek konuşmacı, stil etiketleri duygu değil.

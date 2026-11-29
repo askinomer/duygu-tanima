@@ -1,0 +1,20 @@
+# v2 hattı (ser/). PyTorch/torchaudio'yu ÖNCE hedef OS/CUDA için resmi seçiciden kurun:
+#   https://pytorch.org/get-started/locally/   (torch ve torchaudio aynı sürüm ailesinde olmalı)
+# Ardından: pip install -r requirements-v2.txt ; doğrulanmış sürümler `python -m ser.doctor --freeze`
+# ile env/lock-<os>-<host>.txt dosyasına yazılır.
+torch>=2.5
+torchaudio>=2.5
+# transformers 5, hidden_states[-1]'i son LayerNorm'dan önce döndürür (4.x'te sonra). Katman
+# anlamı sürüme bağlı olduğundan ana sürüm sabitlenir; değiştirilecekse yeni başlık eğitilmeli.
+transformers>=5,<6
+librosa>=0.10.2
+soundfile>=0.12
+numpy>=1.26
+scipy>=1.11
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.9
+PyYAML>=6.0
+pytest>=8
+silero-vad>=6.0,<7
+audb>=1.11          # yalnız EmoDB 2.0 veri hazırlığı

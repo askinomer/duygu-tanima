@@ -9,9 +9,10 @@ cd "$(dirname "$0")"
 python src/prepare_data.py --ravdess_dir data/raw/ravdess --emodb_dir data/raw/emodb
 python src/make_splits.py
 
-# 1) Önceden eğitilmiş model. İnternet varsa doğrudan Hugging Face adı kullanılabilir:
-MODEL=${MODEL:-microsoft/wavlm-large}
-#    İnternetsiz ortamda: python src/convert_wavlm.py && MODEL=pretrained/wavlm-large-hf
+# 1) Önceden eğitilmiş model (orijinal WavLM-Large, dönüştürülmüş).
+# Raporlanan sonuçlar orijinal WavLM-Large ile üretildi (HF microsoft/wavlm-large FARKLI bir kontrol noktası).
+[ -f pretrained/wavlm-large-hf/config.json ] || python src/convert_wavlm.py --download
+MODEL=${MODEL:-pretrained/wavlm-large-hf}
 
 # 2) SSL özellik çıkarımı (temiz + gürültülü test + 2 artırılmış kopya, üst katman önbelleği)
 python src/ssl_extract.py --model "$MODEL" --tag wavlm_large \

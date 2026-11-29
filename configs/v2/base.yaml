@@ -1,0 +1,29 @@
+# Tüm v2 config'lerinin ortak temeli. Yollar SER_* ortam değişkenleriyle değiştirilebilir.
+schema_version: 2
+seed: 42
+languages: [en, de]
+classes: [neutral, happy, sad, angry, fearful, disgust]
+paths:
+  data_root: ./data_external
+  cache_root: ./cache/v2
+  runs_root: ./runs/v2
+  manifest_root: ./data/manifests/v2
+  reports_root: ./reports/v2
+backbone:
+  path: ./pretrained/wavlm-large-hf
+  device: auto
+  require_accelerator: true
+audio:
+  sample_rate: 16000
+  preprocessing_version: v2
+  vad: silero
+  vad_margin_seconds: 0.25
+  min_speech_seconds: 1.0        # çıkarım (GUI/CLI) için başlangıç eşiği; validation'da gözden geçirilir
+  min_speech_seconds_train: 0.3  # eğitim verisinde yalnız neredeyse konuşmasız kayıtları dışla
+  max_window_seconds: 8.0
+  window_hop_seconds: 4.0
+  max_input_seconds: 120.0
+split:
+  scheme: deploy
+  label_space: common6
+  seed: 2026

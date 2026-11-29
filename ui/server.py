@@ -1,8 +1,9 @@
-"""Sunum arayüzü: yerel web sunucusu.
+"""Yerel web sunucusu: ana sayfada sade deneme ekranı, /presentation altında proje sunumu.
 
-    python ui/server.py                 # http://127.0.0.1:8765 adresini tarayıcıda açar
+    python ui/server.py                 # http://127.0.0.1:8765 (eski hazır demo modeliyle)
+    python ui/server.py --run runs/v2/<profil>/<ad>/seed42   # yeni v2 modeliyle
+    python -m ser.serve --run runs/v2/<profil>/<ad>/seed42   # aynısı
     python ui/server.py --no-model      # yalnız sonuç sayfaları (PyTorch gerekmez)
-    python ui/server.py --backbone pretrained/wavlm-large-hf --port 8080
 
 Sonuç sayfaları yalnız Python standart kütüphanesiyle çalışır. Canlı deneme sayfası için
 requirements.txt kurulu olmalı ve orijinal WavLM-Large bir kez hazırlanmalı:
@@ -34,11 +35,13 @@ ROOT = HERE.parent
 STATIC = HERE / "static"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
 import aggregate  # noqa: E402
 
-MAX_UPLOAD = 40 * 1024 * 1024  # bayt
-MAX_SECONDS = 30.0             # daha uzun kayıtların ilk 30 saniyesi kullanılır
+MAX_UPLOAD = 25 * 1024 * 1024  # bayt; süre sınırı ses işlemcisinde (varsayılan 120 sn, gizli kesme yok)
+RECORD_SECONDS = 30            # mikrofon kaydı bu sürede kendiliğinden durur
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 FILES = {  # arayüzden bağlanan proje dosyaları
     "rapor.pdf": ROOT / "report" / "Konusmadan_Duygu_Tanima_Rapor.pdf",
 }
@@ -68,16 +71,23 @@ class AudioIndex:
 
 
 # ---------------------------------------------------------------------------
-# Canlı model
+# Canlı model (ser.inference: ortak AudioProcessor + VAD + pencereler + kalibrasyon)
 # ---------------------------------------------------------------------------
+class Busy(RuntimeError):
+    pass
+
+
 class LiveModel:
-    def __init__(self, backbone: str | None, head: str | None, enabled: bool):
+    """--run verilirse yeni v2 koşusu, verilmezse eski hazır demo başlığı (kalibrasyonsuz)."""
+
+    def __init__(self, backbone: str | None, head: str | None, enabled: bool, run: str | None = None):
         self.backbone = backbone
         self.head = head
+        self.run = run
         self.state = "disabled" if not enabled else "waiting"
         self.message = "Sunucu --no-model ile başlatıldı." if not enabled else ""
-        self.rec = None
-        self.lock = threading.Lock()
+        self.pred = None
+        self.lock = threading.Lock()  # aynı anda tek tahmin (RAM taşmasını önler)
         self.loaded_in = None
         if enabled:
             threading.Thread(target=self._load, daemon=True).start()
@@ -102,20 +112,24 @@ class LiveModel:
         name = self._resolve_backbone()
         if name is None:
             self.state = "setup"
-            self.message = ("Demo modeli, Microsoft'un orijinal WavLM-Large ağırlıklarıyla eğitildi; bu ağırlıklar "
+            self.message = ("Model, Microsoft'un orijinal WavLM-Large ağırlıklarıyla eğitildi; bu ağırlıklar "
                             "bilgisayarda yok. Bir kez şunu çalıştırıp sunucuyu yeniden başlatın: "
                             "python src/convert_wavlm.py --download  (yaklaşık 1,3 GB indirir)")
             return
         self.backbone = name
         self.state = "loading"
-        self.message = f"WavLM-Large yükleniyor ({Path(name).name if Path(name).exists() else name})."
+        self.message = "Model yükleniyor."
         t0 = time.time()
         try:
-            from emotion_recognizer import DEFAULT_HEAD, EmotionRecognizer
-            self.rec = EmotionRecognizer(name, self.head or DEFAULT_HEAD)
-            # ilk çağrı yavaş olur; ısındır
+            from ser.inference import LegacyPredictor, Predictor
+            if self.run:
+                self.pred = Predictor(self.run, backbone_path=self.backbone if self.backbone != str(
+                    ROOT / "pretrained" / "wavlm-large-hf") else None)
+            else:
+                self.pred = LegacyPredictor(self.head, self.backbone)
             import numpy as np
-            self.rec.analyze(np.zeros(16000, dtype=np.float32), 16000)
+            t = np.arange(16000 * 2) / 16000  # ısındırma (sonuç kullanılmaz)
+            self.pred.analyze((0.1 * np.sin(2 * np.pi * 180 * t)).astype(np.float32), sr=16000)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             self.state = "error"
@@ -123,36 +137,31 @@ class LiveModel:
             return
         self.loaded_in = round(time.time() - t0, 1)
         self.state = "ready"
-        self.message = f"WavLM-Large ve demo modeli hazır ({self.loaded_in} sn'de yüklendi)."
+        kind = "v2 modeli" if self.run else "eski demo modeli"
+        self.message = f"{kind} hazır ({self.loaded_in} sn'de yüklendi)."
         print(f"[model] {self.message}", flush=True)
 
+    def limits(self):
+        ap = self.pred.ap if self.pred else None
+        return {"max_seconds": ap.max_input if ap else 120.0, "min_speech_seconds": ap.min_speech if ap else 1.0,
+                "max_upload_mb": MAX_UPLOAD // (1024 * 1024), "record_seconds": RECORD_SECONDS,
+                "window_seconds": ap.win if ap else 8.0}
+
     def status(self):
-        out = {"state": self.state, "message": self.message, "backbone": self.backbone}
-        if self.rec is not None:
-            out["classes"] = self.rec.classes
-            out["layer_weights"] = [round(w, 5) for w in self.rec.layer_weights]
+        out = {"state": self.state, "message": self.message, "backbone": self.backbone, "limits": self.limits()}
+        if self.pred is not None:
+            out["classes"] = self.pred.classes
+            out["info"] = self.pred.info
+            out["layer_weights"] = [round(w, 5) for w in self.pred.layer_weights]
         return out
 
     def predict(self, wav_bytes: bytes) -> dict:
-        import numpy as np
-        import soundfile as sf
-        y, sr = sf.read(io.BytesIO(wav_bytes), dtype="float32", always_2d=False)
-        if y.ndim > 1:
-            y = y.mean(axis=1)
-        clipped = len(y) > MAX_SECONDS * sr
-        if clipped:
-            y = y[: int(MAX_SECONDS * sr)]
-        if len(y) < sr * 0.3:
-            raise ValueError("Kayıt çok kısa (en az 0,3 saniye olmalı).")
-        if float(np.abs(y).max()) < 1e-4:
-            raise ValueError("Kayıtta ses yok gibi görünüyor (sinyal neredeyse sıfır).")
-        t0 = time.time()
-        with self.lock:
-            r = self.rec.analyze(y, sr)
-        r["elapsed"] = round(time.time() - t0, 3)
-        r["clipped"] = clipped
-        r["sr_in"] = sr
-        return r
+        if not self.lock.acquire(blocking=False):
+            raise Busy("Başka bir analiz sürüyor; birkaç saniye sonra tekrar deneyin.")
+        try:
+            return self.pred.analyze(wav_bytes, max_bytes=MAX_UPLOAD)
+        finally:
+            self.lock.release()
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +180,7 @@ class App:
         self.utts_json = json.dumps(utts, ensure_ascii=False, separators=(",", ":")).encode()
         print(f"[veri] sonuçlar toplandı ({time.time() - t0:.2f} sn); ses dosyaları: {self.audio.counts()}",
               flush=True)
-        self.model = LiveModel(args.backbone, args.head, enabled=not args.no_model)
+        self.model = LiveModel(args.backbone, args.head, enabled=not args.no_model, run=args.run)
 
     def status(self):
         return {"model": self.model.status(), "audio": self.audio.counts(),
@@ -239,12 +248,16 @@ def make_handler(app: App):
                 if p is None or not p.exists():
                     return self._error(404, "Dosya bulunamadı.")
                 return self._file(p)
-            # statik dosyalar; bilinmeyen yollar tek sayfalık uygulamaya döner
-            rel = path.lstrip("/") or "index.html"
+            # ana sayfa: sade deneme ekranı; kapsamlı sunum /presentation altında
+            if path in ("/", "/index.html"):
+                return self._file(STATIC / "try.html")
+            if path.rstrip("/") == "/presentation":
+                return self._file(STATIC / "index.html")
+            rel = path.lstrip("/")
             target = (STATIC / rel).resolve()
             if STATIC.resolve() in target.parents and target.is_file():
                 return self._file(target)
-            return self._file(STATIC / "index.html")
+            return self._error(404, "Sayfa bulunamadı.")
 
         # -- POST ---------------------------------------------------------------
         def do_POST(self):
@@ -259,6 +272,8 @@ def make_handler(app: App):
             body = self.rfile.read(n)
             try:
                 return self._json(app.model.predict(body))
+            except Busy as e:
+                return self._error(429, str(e))
             except ValueError as e:
                 return self._error(422, str(e))
             except Exception as e:  # noqa: BLE001
@@ -276,16 +291,20 @@ def main():
                     help="dönüştürülmüş WavLM klasörü (varsayılan: pretrained/wavlm-large-hf). "
                          "Not: Hugging Face'teki microsoft/wavlm-large farklı ağırlıklar içerir, "
                          "demo modeli onunla doğru çalışmaz.")
-    ap.add_argument("--head", default=None, help="demo modeli (varsayılan: models/demo_wavlm_wls_common6.pt)")
+    ap.add_argument("--head", default=None, help="eski demo modeli (varsayılan: models/demo_wavlm_wls_common6.pt)")
+    ap.add_argument("--run", default=None, help="v2 koşu klasörü (runs/v2/...); verilmezse eski demo modeli. "
+                                               "'En son klasör' otomatik seçilmez.")
     ap.add_argument("--no-model", action="store_true", help="canlı modeli yükleme")
     ap.add_argument("--no-browser", action="store_true", help="tarayıcıyı otomatik açma")
     args = ap.parse_args()
 
+    if args.host not in LOOPBACK:
+        sys.exit("Sunucu yalnız bu bilgisayarda (127.0.0.1) çalışır; --host yalnız 127.0.0.1/localhost/::1 olabilir.")
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
     app = App(args)
     srv = ThreadingHTTPServer((args.host, args.port), make_handler(app))
-    url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '') else args.host}:{args.port}/"
+    url = f"http://{'[::1]' if args.host == '::1' else args.host}:{args.port}/"
     print(f"[sunucu] {url}  (durdurmak için Ctrl+C)", flush=True)
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
