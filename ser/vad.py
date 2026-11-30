@@ -107,14 +107,20 @@ def _runs_to_segments(active, hop_s, win_s, min_speech_s, min_silence_s):
 _CACHE: dict[str, object] = {}
 
 
-def get_vad(kind: str = "auto"):
-    """'auto' -> Silero varsa Silero, yoksa enerji. 'silero' zorunlu kılar."""
+def get_vad(kind: str = "auto", threshold: float = 0.3):
+    """'auto' -> Silero varsa Silero, yoksa enerji. 'silero' zorunlu kılar.
+
+    Eşik 0,3: Silero'nun varsayılanı 0,5, CREMA-D/RAVDESS'teki yüksek yoğunluklu bağırma/korku
+    kayıtlarının 43'ünü "konuşma yok" sayıyordu. 0,25–0,35 arası 21 sentetik negatifin (gürültü,
+    sinüs, akor, vibrato...) hiçbirini kabul etmedi, 0,2 vibratoyu kabul etti; aralığın ortası seçildi.
+    Seçimde duygu etiketi ya da test tahmini kullanılmadı."""
     kind = (kind or "auto").lower()
-    if kind in _CACHE:
-        return _CACHE[kind]
+    key = f"{kind}@{threshold}"
+    if key in _CACHE:
+        return _CACHE[key]
     if kind in ("auto", "silero"):
         try:
-            vad = SileroVAD()
+            vad = SileroVAD(threshold=threshold)
         except ImportError:
             if kind == "silero":
                 raise
@@ -123,5 +129,5 @@ def get_vad(kind: str = "auto"):
         vad = EnergyVAD()
     else:
         raise ValueError(f"bilinmeyen VAD: {kind}")
-    _CACHE[kind] = vad
+    _CACHE[key] = vad
     return vad

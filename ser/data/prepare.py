@@ -57,6 +57,22 @@ def _process_one(job: dict) -> dict:
     return out
 
 
+def resolve_duplicate_labels(df: pd.DataFrame) -> pd.DataFrame:
+    """Birebir aynı ses (kanonik PCM) farklı etiket taşıyorsa hepsi dışlanır (etiket çelişkisi);
+    aynı etiketliyse ilki tutulur, diğerleri `duplicate_of:<id>` ile dışlanır. Grup kimliği korunur,
+    böylece kopyalar yine aynı bölmeye düşer."""
+    df = df.copy()
+    for gid, sub in df[df.duplicate_group_id.fillna("") != ""].groupby("duplicate_group_id"):
+        live = sub[sub.exclusion_reason.isna()]
+        labels = set(live.canonical_label.dropna())
+        if len(labels) > 1:
+            df.loc[live.index, "exclusion_reason"] = f"duplicate_label_conflict:{'/'.join(sorted(labels))}"
+        elif len(live) > 1:
+            keep = live.sample_id.sort_values().iloc[0]
+            df.loc[live.index[live.sample_id != keep], "exclusion_reason"] = f"duplicate_of:{keep}"
+    return df
+
+
 def _safe(sid: str) -> str:
     return sid.replace(":", "__").replace("/", "_")
 
@@ -195,6 +211,7 @@ def prepare(cfg, *, sources_path: Path | None = None, workers: int | None = None
         recs.append(row)
     df = pd.DataFrame(recs)
     df = assign_duplicates(df)
+    df = resolve_duplicate_labels(df)
     df = assign_groups(df)
     df = assign_deploy_splits(df, cfg, seed=int(cfg["split"].get("seed", 2026)))
     df = df.drop(columns=["_benchmark_only"])

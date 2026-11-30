@@ -7,9 +7,11 @@ gösterilmez.
 
 | İş | Durum |
 |---|---|
-| v2 kod hattı (`ser/`: veri, ön işleme, özellik, eğitim, kalibrasyon, değerlendirme, arayüz) | **tamam**, 59 test |
+| v2 kod hattı (`ser/`: veri, ön işleme, özellik, eğitim, kalibrasyon, değerlendirme, arayüz) | **tamam**, 60 test |
 | Duman testleri (bu Mac, Apple M4, MPS) | **tamam**, aşağıda |
-| `open_baseline` tam eğitim (CREMA-D + RAVDESS + EmoDB 2.0) | **yapılmadı**: hedef GPU bilgisayarında çalıştırılacak |
+| `open_baseline` veri (CREMA-D + RAVDESS + EmoDB 2.0) | **hazır** (bu Mac): 9.174 kullanılabilir kayıt, denetim geçti |
+| `open_baseline` dondurulmuş eğitim | bu Mac'te tohum 42 epoch 98'de **durduruldu** (en iyi doğrulama 85,7); Colab'da yeniden çalıştırılacak |
+| `open_baseline` kısmi / tam fine-tune | **yapılmadı**: `notebooks/colab_v2.ipynb` ile Colab GPU'da |
 | Eski benchmark (A) ve E3/E5/E6/E7 deneyleri | **yapılmadı**: config'ler ve betik hazır |
 | `natural_en_de` (MSP-Podcast) | **erişim bekleniyor** (kurumsal imzalı anlaşma) |
 | IEMOCAP / MSP-IMPROV / ESD | **erişim bekleniyor**; MSP-IMPROV için importer arşiv yapısı görülünce yazılacak |
@@ -58,6 +60,15 @@ silero-vad 6.3, audb 1.15.0. (Hedef makine kendi kilit dosyasını `python -m se
 | MSP-IMPROV | <https://www.lab-msp.com/MSP/MSP-Improv.html> | importer yazılacak |
 | ESD | <https://github.com/HLTSingapore/Emotional-Speech-Data> lisans formu | `data_external/esd_en/` |
 | CREMA-D | açık; git-lfs kurulmalı, README'deki kullanım formu kullanıcıya ait | `python -m ser.data download` |
+
+## Colab ile devam
+
+`notebooks/colab_v2.ipynb`: veri → denetim → dondurulmuş/kısmi/tam (3'er tohum) → doğrulamaya göre aile seçimi →
+kalibrasyon → test. Koşular Drive'da, kesilirse defter baştan çalıştırılınca kaldığı yerden sürer.
+
+Bu Mac'teki veri hazırlığından iki düzeltme çıktı: Silero VAD eşiği 0,5 → 0,3 (0,5 bağıran/korkan 43 kaydı
+"konuşma yok" sayıyordu; 0,25–0,35 aralığında 21 sentetik negatifin hiçbiri kabul edilmedi) ve aynı sesin farklı
+etiketli kopyalarının (CREMA-D'de 3 çift) dışlanması.
 
 ## Hedef bilgisayarda devam komutları
 

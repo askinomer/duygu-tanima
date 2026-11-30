@@ -87,7 +87,8 @@ class Predictor(BasePredictor):
         cal = load_calibration(run_dir)
         audio = dict(art["audio"])
         audio.pop("max_input_seconds", None)
-        audio_cfg = {"vad": audio["vad"], "vad_margin_seconds": audio["vad_margin_seconds"],
+        audio_cfg = {"vad": audio["vad"], "vad_threshold": audio.get("vad_threshold", 0.5),
+                     "vad_margin_seconds": audio["vad_margin_seconds"],
                      "min_speech_seconds": audio["min_speech_seconds"], "max_window_seconds": audio["max_window_seconds"],
                      "window_hop_seconds": audio["window_hop_seconds"], "max_input_seconds": art["audio"]["max_input_seconds"]}
         info = {"kind": "v2", "run": str(run_dir), "mode": art["mode"], "seed": art["seed"], "epoch": art["epoch"],

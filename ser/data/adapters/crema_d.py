@@ -51,6 +51,8 @@ class CremaD(Adapter):
             env.pop("GIT_LFS_SKIP_SMUDGE", None)
         else:
             env["GIT_LFS_SKIP_SMUDGE"] = prev
+        # LFS yalnız bu klon için etkinleştirilir (kullanıcının global git ayarı değişmez)
+        subprocess.run(["git", "-C", str(root), "lfs", "install", "--local"], check=True, env=env)
         subprocess.run(["git", "-C", str(root), "lfs", "pull", "--include=AudioWAV/*.wav", "--exclude="],
                        check=True, env=env)
         n_ptr = sum(is_lfs_pointer(p) for p in (root / "AudioWAV").glob("*.wav"))

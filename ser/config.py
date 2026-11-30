@@ -52,6 +52,7 @@ DEFAULTS: dict[str, Any] = {
         "window_hop_seconds": 4.0,
         "min_speech_seconds": 1.0,
         "vad": "auto",
+        "vad_threshold": 0.3,
         "vad_margin_seconds": 0.25,
         "max_input_seconds": 120.0,
     },

@@ -16,5 +16,5 @@ scikit-learn>=1.5
 matplotlib>=3.9
 PyYAML>=6.0
 pytest>=8
-silero-vad>=6.0,<7
+silero-vad==6.3      # sürüm ön işleme imzasında; eğitim ve sunum makinesi aynı olmalı
 audb>=1.11          # yalnız EmoDB 2.0 veri hazırlığı

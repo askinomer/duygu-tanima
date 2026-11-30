@@ -17,6 +17,7 @@ audio:
   sample_rate: 16000
   preprocessing_version: v2
   vad: silero
+  vad_threshold: 0.3               # bkz. ser/vad.py get_vad açıklaması
   vad_margin_seconds: 0.25
   min_speech_seconds: 1.0        # çıkarım (GUI/CLI) için başlangıç eşiği; validation'da gözden geçirilir
   min_speech_seconds_train: 0.3  # eğitim verisinde yalnız neredeyse konuşmasız kayıtları dışla

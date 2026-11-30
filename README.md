@@ -170,7 +170,7 @@ python -m ser.evaluate  --run runs/v2/open_baseline/<ad>/seed42 --split test --n
 python -m ser.serve --run runs/v2/open_baseline/<ad>/seed42      # http://127.0.0.1:8765/
 ```
 
-Hepsi sırayla: `bash scripts/train_all.sh` (Windows: `scripts\train_all.ps1`). Testler: `python -m pytest`.
+Colab GPU ile: `notebooks/colab_v2.ipynb`. Hepsi sırayla: `bash scripts/train_all.sh` (Windows: `scripts\train_all.ps1`). Testler: `python -m pytest`.
 Yollar `SER_DATA_ROOT`, `SER_CACHE_ROOT`, `SER_RUNS_ROOT`, `SER_BACKBONE_PATH` ile değiştirilebilir.
 
 ```text

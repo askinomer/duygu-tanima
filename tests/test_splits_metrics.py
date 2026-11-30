@@ -98,3 +98,16 @@ def test_bootstrap_resamples_groups():
                        "y_pred": np.tile([0, 1], 30)})
     ci = bootstrap_ci(df, ["x", "y"], "speaker_id", n_boot=50)
     assert ci["n_groups"] == 6 and ci["low"] == ci["high"] == 1.0
+
+
+def test_duplicate_label_conflicts_excluded():
+    from ser.data.prepare import resolve_duplicate_labels
+    df = _df([
+        {"sample_id": "crema_d:a_HAP", "corpus": "crema_d", "speaker_id": "crema_d:1006", "canonical_pcm_sha256": "x", "canonical_label": "happy"},
+        {"sample_id": "crema_d:a_NEU", "corpus": "crema_d", "speaker_id": "crema_d:1006", "canonical_pcm_sha256": "x", "canonical_label": "neutral"},
+        {"sample_id": "ravdess:r1", "corpus": "ravdess", "speaker_id": "ravdess:07", "canonical_pcm_sha256": "y", "canonical_label": "happy"},
+        {"sample_id": "ravdess:r2", "corpus": "ravdess", "speaker_id": "ravdess:07", "canonical_pcm_sha256": "y", "canonical_label": "happy"},
+    ])
+    out = resolve_duplicate_labels(assign_duplicates(df)).set_index("sample_id").exclusion_reason
+    assert out["crema_d:a_HAP"].startswith("duplicate_label_conflict") and out["crema_d:a_NEU"].startswith("duplicate_label_conflict")
+    assert pd.isna(out["ravdess:r1"]) and out["ravdess:r2"] == "duplicate_of:ravdess:r1"

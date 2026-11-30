@@ -137,10 +137,10 @@ class AudioProcessor:
     def __init__(self, sample_rate: int = SR, vad: str = "auto", vad_margin_seconds: float = 0.25,
                  min_speech_seconds: float = 1.0, max_input_seconds: float | None = 120.0,
                  max_window_seconds: float = 8.0, window_hop_seconds: float = 4.0,
-                 min_input_seconds: float = 0.3, **_ignored):
+                 min_input_seconds: float = 0.3, vad_threshold: float = 0.3, **_ignored):
         assert sample_rate == SR, "WavLM 16 kHz bekler"
         self.sr = sample_rate
-        self.vad = get_vad(vad)
+        self.vad = get_vad(vad, vad_threshold)
         self.margin = vad_margin_seconds
         self.min_speech = min_speech_seconds
         self.max_input = max_input_seconds

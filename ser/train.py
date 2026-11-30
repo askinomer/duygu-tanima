@@ -536,7 +536,7 @@ def _artifact(cfg, classes, mode, layers, *, norm, seed, epoch, val, meta, head_
             "manifest_sha256": meta.get("manifest_sha256"), "config_hash": cfg.hash(), "config_name": cfg.name,
             "profile": cfg["profile"], "seed": seed, "epoch": epoch,
             "audio": {k: cfg["audio"][k] for k in ("max_window_seconds", "window_hop_seconds", "min_speech_seconds",
-                                                   "vad", "vad_margin_seconds", "max_input_seconds")},
+                                                   "vad", "vad_threshold", "vad_margin_seconds", "max_input_seconds")},
             "val": {"selection": val["selection"], "per_corpus_uar": val["per_corpus_uar"]},
             "trainable": trainable, "created_utc": datetime.now(timezone.utc).isoformat()}
 
@@ -652,6 +652,11 @@ def main(argv=None):
     ap.add_argument("--overwrite", action="store_true", help="var olan koşuyu yedekleyip sıfırdan başlat")
     ap.add_argument("--set", nargs="*", default=[], help="config üzerine yaz: training.max_epochs=3 ...")
     args = ap.parse_args(argv)
+    import signal
+
+    def _term(signum, frame):  # SIGTERM -> KeyboardInterrupt: durum "interrupted", last.pt'den sürdürülür
+        raise KeyboardInterrupt(f"sinyal {signum}")
+    signal.signal(signal.SIGTERM, _term)
     cfg = load_config(args.config, parse_overrides(args.set))
     seeds = [args.seed] if args.seed is not None else list(cfg["training"]["seeds"])
     for s in seeds:
