@@ -106,7 +106,7 @@ def _ft_cfg(prepared, name, **train):
     tmp, p = prepared
     from tests.conftest import ROOT  # noqa
     t = {"mode": "full_finetune", "max_epochs": 2, "patience": 5, "effective_batch_size": 8, "microbatch_size": 4,
-         "epoch_size": 32, "checkpoint_every_steps": 0, "backbone_learning_rate": 1e-3, "head_learning_rate": 1e-2}
+         "epoch_size": 32, "checkpoint_every_steps": 0, "keep_last_checkpoint": True, "backbone_learning_rate": 1e-3, "head_learning_rate": 1e-2}
     t.update(train)
     return load_config(p, {"name": name, "backbone": {"frozen": False, "trainable_scope": "all"},
                            "features": {"mode": "on_the_fly_waveform", "pooled_cache_for_training": False},

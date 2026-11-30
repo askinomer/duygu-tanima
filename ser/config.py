@@ -106,6 +106,7 @@ DEFAULTS: dict[str, Any] = {
         "checkpoint_every_steps": 1000,
         "selection_metric": "validation_macro_uar_by_corpus",
         "resume": True,
+        "keep_last_checkpoint": False,
     },
     "calibration": {
         "method": "temperature",

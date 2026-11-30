@@ -612,6 +612,9 @@ def run_one(cfg: Config, seed: int, args) -> Path | None:
     if rank == 0:
         gpu_h = (time.time() - t0) / 3600 * (world if device.type == "cuda" else 0)
         best = torch.load(rd / "checkpoints" / "best.pt", map_location="cpu", weights_only=False)
+        if not t.get("keep_last_checkpoint", False):
+            # bitmiş koşuda sürdürme gerekmez; tam fine-tune'da last.pt (ağırlık + AdamW) ~4 GB tutar
+            (rd / "checkpoints" / "last.pt").unlink(missing_ok=True)
         files = {p.name: file_sha256(p) for p in sorted(rd.rglob("*")) if p.is_file() and p.suffix in (".pt", ".csv", ".yaml")}
         write_json(files, rd / "checksums.json")
         write_json({"state": "finished", "config_hash": cfg_hash, "tag": tag, "best_epoch": best["epoch"],
